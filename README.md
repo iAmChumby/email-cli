@@ -12,7 +12,7 @@ email-cli.py unread
 email-cli.py list
 email-cli.py list 20
 
-# Show draft (for you to copy and send manually)
+# Save draft to Gmail (appears in your actual Drafts folder)
 email-cli.py draft "recipient@example.com" "Subject here" "Body text here"
 ```
 
@@ -42,11 +42,11 @@ chmod +x email_cli.py
 |---------|-------------|
 | `unread` | Get count of unread emails |
 | `list [n]` | List n recent emails (default 10) |
-| `draft <to> <subject> <body>` | Show draft (copy & send manually) |
+| `draft <to> <subject> <body>` | Save draft to Gmail Drafts folder |
 
 ## Note
 
-This tool does **NOT** send emails. It only reads and drafts. You must send emails manually.
+This tool does **NOT** send emails. It only reads and drafts. You must send emails manually from Gmail.
 
 ## License
 

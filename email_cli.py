@@ -5,7 +5,7 @@ Email CLI for agents - Read and draft emails via Gmail IMAP.
 Usage:
     email-cli.py unread                    # Get unread count
     email-cli.py list [limit]              # List recent emails
-    email-cli.py draft <to> <subject> <body> # Show draft
+    email-cli.py draft <to> <subject> <body> # Save draft to Gmail
 
 Environment variables:
     IMAP_PASSWORD: App-specific password for IMAP (reading)
@@ -17,6 +17,8 @@ import sys
 import imaplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
+from email import encoders
+from email.message import Message
 
 # Config
 EMAIL = os.environ.get("EMAIL_ADDRESS", "edwards.lukec@gmail.com")
@@ -94,13 +96,29 @@ def cmd_list(limit=10):
         sys.exit(1)
 
 def cmd_draft(to, subject, body):
-    """Show draft (don't send)."""
-    print(f"=== DRAFT ===")
-    print(f"To: {to}")
-    print(f"Subject: {subject}")
-    print(f"Body:")
-    print(body)
-    print(f"=============")
+    """Save draft to Gmail."""
+    imap_pw = get_password()
+    
+    try:
+        # Create the email message
+        msg = MIMEMultipart()
+        msg["From"] = EMAIL
+        msg["To"] = to
+        msg["Subject"] = subject
+        msg.attach(MIMEText(body, "plain"))
+        
+        # Connect and append to Drafts
+        mail = imaplib.IMAP4_SSL(IMAP_SERVER)
+        mail.login(EMAIL, imap_pw)
+        
+        # Append to Drafts folder (flags: \Draft)
+        mail.append("Drafts", "\\Draft", None, msg.as_bytes())
+        mail.logout()
+        
+        print(f"Draft saved to Gmail: {to} — {subject}")
+    except Exception as e:
+        print(f"Error: {e}", file=sys.stderr)
+        sys.exit(1)
 
 def main():
     if len(sys.argv) < 2:
