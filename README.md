@@ -1,6 +1,6 @@
 # email-cli
 
-CLI tool for agents to read, draft, and send emails via Gmail IMAP/SMTP.
+CLI tool for agents to read and draft emails via Gmail IMAP.
 
 ## Usage
 
@@ -12,10 +12,7 @@ email-cli.py unread
 email-cli.py list
 email-cli.py list 20
 
-# Send an email
-email-cli.py send "recipient@example.com" "Subject here" "Body text here"
-
-# Show draft (won't send)
+# Show draft (for you to copy and send manually)
 email-cli.py draft "recipient@example.com" "Subject here" "Body text here"
 ```
 
@@ -31,7 +28,6 @@ email-cli.py draft "recipient@example.com" "Subject here" "Body text here"
 ```bash
 export EMAIL_ADDRESS="your.email@gmail.com"
 export IMAP_PASSWORD="xxxx xxxx xxxx xxxx"
-export SMTP_PASSWORD="xxxx xxxx xxxx xxxx"
 ```
 
 3. Make executable:
@@ -46,25 +42,11 @@ chmod +x email_cli.py
 |---------|-------------|
 | `unread` | Get count of unread emails |
 | `list [n]` | List n recent emails (default 10) |
-| `send <to> <subject> <body>` | Send email |
-| `draft <to> <subject> <body>` | Show draft without sending |
+| `draft <to> <subject> <body>` | Show draft (copy & send manually) |
 
-## Agent Integration
+## Note
 
-Add to your agent's environment or safeBins:
-
-```python
-import subprocess
-import os
-
-result = subprocess.run(
-    ["./email_cli.py", "unread"],
-    capture_output=True,
-    text=True,
-    env={**os.environ, "IMAP_PASSWORD": "...", "SMTP_PASSWORD": "..."}
-)
-print(result.stdout)
-```
+This tool does **NOT** send emails. It only reads and drafts. You must send emails manually.
 
 ## License
 

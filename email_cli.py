@@ -1,49 +1,41 @@
 #!/usr/bin/env python3
 """
-Email CLI for agents - Read, draft, and send emails via Gmail IMAP/SMTP.
+Email CLI for agents - Read and draft emails via Gmail IMAP.
 
 Usage:
     email-cli.py unread                    # Get unread count
     email-cli.py list [limit]              # List recent emails
-    email-cli.py send <to> <subject> <body>  # Send email
-    email-cli.py draft <to> <subject> <body> # Show draft (don't send)
+    email-cli.py draft <to> <subject> <body> # Show draft
 
 Environment variables:
     IMAP_PASSWORD: App-specific password for IMAP (reading)
-    SMTP_PASSWORD: App-specific password for SMTP (sending)
     EMAIL_ADDRESS: Your Gmail address (default: edwards.lukec@gmail.com)
 """
 
 import os
 import sys
-import ssl
-import smtplib
 import imaplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
-from datetime import datetime
 
 # Config
 EMAIL = os.environ.get("EMAIL_ADDRESS", "edwards.lukec@gmail.com")
 IMAP_SERVER = "imap.gmail.com"
-SMTP_SERVER = "smtp.gmail.com"
 IMAP_PORT = 993
-SMTP_PORT = 587
 
-def get_passwords():
-    """Get IMAP and SMTP passwords from environment."""
+def get_password():
+    """Get IMAP password from environment."""
     imap_pw = os.environ.get("IMAP_PASSWORD")
-    smtp_pw = os.environ.get("SMTP_PASSWORD")
     
-    if not imap_pw or not smtp_pw:
-        print("Error: IMAP_PASSWORD and SMTP_PASSWORD must be set", file=sys.stderr)
+    if not imap_pw:
+        print("Error: IMAP_PASSWORD must be set", file=sys.stderr)
         sys.exit(1)
     
-    return imap_pw, smtp_pw
+    return imap_pw
 
 def cmd_unread():
     """Get unread email count."""
-    imap_pw, _ = get_passwords()
+    imap_pw = get_password()
     
     try:
         mail = imaplib.IMAP4_SSL(IMAP_SERVER)
@@ -62,7 +54,7 @@ def cmd_unread():
 
 def cmd_list(limit=10):
     """List recent emails."""
-    imap_pw, _ = get_passwords()
+    imap_pw = get_password()
     
     try:
         mail = imaplib.IMAP4_SSL(IMAP_SERVER)
@@ -91,19 +83,9 @@ def cmd_list(limit=10):
                         elif line.startswith("Date:"):
                             date = line[5:].strip()
                     
-                    # Get preview (first 100 chars of body)
-                    preview = "[body]"
-                    if "Content-Type: text/plain" in msg.decode():
-                        try:
-                            body_start = msg.decode().find("\n\n") + 2
-                            preview = msg.decode()[body_start:body_start+100].replace("\n", " ")
-                        except:
-                            pass
-                    
                     print(f"[{email_id.decode()}] {from_header}")
                     print(f"  Subject: {subject}")
                     print(f"  Date: {date}")
-                    print(f"  Preview: {preview[:80]}...")
                     print()
         
         mail.logout()
@@ -111,38 +93,14 @@ def cmd_list(limit=10):
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(1)
 
-def cmd_send(to, subject, body):
-    """Send an email."""
-    _, smtp_pw = get_passwords()
-    
-    try:
-        msg = MIMEMultipart()
-        msg["From"] = EMAIL
-        msg["To"] = to
-        msg["Subject"] = subject
-        msg.attach(MIMEText(body, "plain"))
-        
-        # Connect to SMTP and send
-        server = smtplib.SMTP(SMTP_SERVER, SMTP_PORT)
-        server.starttls()
-        server.login(EMAIL, smtp_pw)
-        server.sendmail(EMAIL, to, msg.as_string())
-        server.quit()
-        
-        print(f"Sent email to {to}")
-    except Exception as e:
-        print(f"Error: {e}", file=sys.stderr)
-        sys.exit(1)
-
 def cmd_draft(to, subject, body):
     """Show draft (don't send)."""
-    print(f"=== DRAFT (not sent) ===")
+    print(f"=== DRAFT ===")
     print(f"To: {to}")
     print(f"Subject: {subject}")
     print(f"Body:")
     print(body)
-    print(f"========================")
-    print("Use 'send' command to actually send this.")
+    print(f"=============")
 
 def main():
     if len(sys.argv) < 2:
@@ -156,12 +114,6 @@ def main():
     elif cmd == "list":
         limit = int(sys.argv[2]) if len(sys.argv) > 2 else 10
         cmd_list(limit)
-    elif cmd == "send":
-        if len(sys.argv) < 5:
-            print("Usage: email-cli.py send <to> <subject> <body>", file=sys.stderr)
-            sys.exit(1)
-        # Join remaining args as body (in case it has spaces)
-        cmd_send(sys.argv[2], sys.argv[3], " ".join(sys.argv[4:]))
     elif cmd == "draft":
         if len(sys.argv) < 5:
             print("Usage: email-cli.py draft <to> <subject> <body>", file=sys.stderr)
